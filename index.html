@@ -3181,10 +3181,10 @@ SOFTWARE.
     updateStatusUI();
   }
 
-  /* 尝试从本地服务 /api/photos 自动读取 photos/ 文件夹（不足 6 张自动用默认相框补足，超过则全量展示） */
-  async function tryLoadLocalFolderAPI() {
+  /* 读取 photos 相册清单：本机运行 server.py 时读取 /api/photos，静态部署（GitHub Pages）时读取 api/photos.json（不足 6 张自动用默认相框补足，超过则全量展示） */
+  async function tryLoadLocalFolderAPI(endpoint) {
     try {
-      const res = await fetch('/api/photos', { cache: 'no-store' });
+      const res = await fetch(endpoint, { cache: 'no-store' });
       if (!res.ok) return false;
       const list = await res.json();
       if (!Array.isArray(list) || !list.length) return false;
@@ -4471,7 +4471,8 @@ SOFTWARE.
       return;
     }
     const local = ['127.0.0.1', 'localhost'].includes(location.hostname);
-    if (local && await tryLoadLocalFolderAPI()) return;
+    if (local && await tryLoadLocalFolderAPI('/api/photos')) return;
+    if (await tryLoadLocalFolderAPI('api/photos.json')) return;
     await initDB();
     for (const item of await dbGetAllPhotos()) {
       await addPhotoFromSource(item.data, item.name, item.id, false);
